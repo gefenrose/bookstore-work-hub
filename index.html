@@ -91,7 +91,7 @@ const el=id=>document.getElementById(id),pick=el('chooseG'),msg=el('msgG');
 async function pages(path,params,n){
 let out=[],pageToken='';
 do{
-const res=await fetch('https://www.googleapis.com/calendar/v3/'+path+'?'+new URLSearchParams({...params,pageToken}),{headers:{Authorization:'Bearer '+token}});
+const res=await fetch('https://www.googleapis.com/calendar/v3/'+path+'?'+new URLSearchParams({...params,...(pageToken?{pageToken}:{})}),{headers:{Authorization:'Bearer '+token}});
 if(!res.ok||n!==seq)throw Error();
 const json=await res.json();out.push(...(json.items||[]));pageToken=json.nextPageToken||''
 }while(pageToken);return out
@@ -108,13 +108,13 @@ msg.textContent='מוצגים אירועי היומן הנבחר משנה אחו
 pick.onchange=el('refreshG').onclick=refresh;
 el('offG').onclick=()=>{seq++;online=null;token='';pick.replaceChildren();pick.hidden=el('refreshG').hidden=el('offG').hidden=true;msg.textContent='';renderShifts()};
 el('loginG').onclick=()=>{
-let client_id=localStorage.getItem(KEY+'-client')||prompt('להגדרה ראשונית הזיני מזהה לקוח OAuth של Google מסוג Web application');
+let client_id='304866526526-4u0h9o2b446at3uhm5q1o0t9eegb59sv.apps.googleusercontent.com';
 if(!client_id)return;
 client_id=client_id.trim();if(!client_id.endsWith('.apps.googleusercontent.com'))return msg.textContent='מזהה לקוח לא תקין';
 if(!window.google?.accounts?.oauth2)return msg.textContent='שירות ההתחברות לא נטען. רענני את הדף.';
-google.accounts.oauth2.initTokenClient({client_id,scope:'https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events.readonly',callback:async r=>{
+google.accounts.oauth2.initTokenClient({client_id,include_granted_scopes:false,scope:'https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events.readonly',callback:async r=>{
 if(!r.access_token)return msg.textContent='ההתחברות לא הושלמה';
-localStorage.setItem(KEY+'-client',client_id);el('offG').click();token=r.access_token;const n=++seq;
+el('offG').click();token=r.access_token;const n=++seq;
 try{const calendars=await pages('users/me/calendarList',{showHidden:true},n);if(n!==seq)return;
 for(const c of calendars)pick.add(new Option(c.summaryOverride||c.summary,c.id,false,!!c.primary));
 if(!pick.length)throw Error();
